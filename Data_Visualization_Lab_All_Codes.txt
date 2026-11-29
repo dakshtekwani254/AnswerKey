@@ -1,0 +1,425 @@
+DATA VISUALIZATION LAB – ALL CODES Experiments 1–8 | Practical revision
+compilation
+
+IMPORTANT Some lab-file sections omit helper functions, variables, or
+portions of code. Notes identify these gaps. Verify dataset filenames
+and exact column names before execution.
+
+============================================================ EXPERIMENT
+1 – SCATTER PLOTS (BostonHousing.csv)
+============================================================
+
+import pandas as pd import matplotlib.pyplot as plt
+
+df1 = pd.read_csv(“BostonHousing.csv”)
+
+Repeat this pattern for each X variable
+
+plt.figure() plt.scatter(df1[‘rm’], df1[‘medv’]) plt.xlabel(“Average
+Number of Rooms (rm)”) plt.ylabel(“House Price (medv)”)
+plt.title(“No. of Rooms vs Price”) plt.show()
+
+Other X variables used in the experiment:
+
+df1[‘crim’], df1[‘dis’], df1[‘tax’], df1[‘age’]
+
+Y variable for all plots: df1[‘medv’]
+
+============================================================ EXPERIMENT
+2 – CUSTOM DATASET AND VISUALIZATION
+============================================================
+
+BATCH FILE – collect task list 50 times (save as .bat):
+
+@echo off set count=0 :loop if %count% GEQ 50 goto end tasklist /fo
+csv >> tasks.csv set /a count+=1 timeout /t 5 >nul goto loop :end echo
+done pause
+
+PYTHON – read and clean CSV:
+
+import pandas as pd import matplotlib.pyplot as plt
+
+df = pd.read_csv(“tasks.csv”) df = df[df[‘Mem Usage’] != ‘Mem Usage’]
+df[‘Mem Usage’] = df[‘Mem Usage’].str.replace(‘,’, ’‘, regex=True)
+df[’Mem Usage’] = df[’Mem Usage’].str.replace(’K’, ’‘, regex=True)
+df[’Mem Usage’] = pd.to_numeric(df[’Mem Usage’], errors=’coerce’) df =
+df.dropna(subset=[‘Mem Usage’]) df[‘Mem Usage’] = df[‘Mem
+Usage’].astype(int) df.head()
+
+Bar chart – top 10 frequent processes
+
+top_process = df[‘Image Name’].value_counts().head(10) plt.figure()
+top_process.plot(kind=‘bar’) plt.xlabel(‘Process Name’)
+plt.ylabel(‘Frequency’) plt.title(‘Top 10 Most Frequent Process’)
+plt.show()
+
+Pie chart – top 5 processes
+
+top_process = df[‘Image Name’].value_counts().head(5) plt.figure()
+top_process.plot(kind=‘pie’, autopct=‘%1.1f%%’) plt.ylabel(’‘)
+plt.title(’TOP 5 process distribution’) plt.show()
+
+GroupBy – average memory usage
+
+top_mem = ( df.groupby(‘Image Name’)[‘Mem Usage’] .mean()
+.sort_values(ascending=False) .head(10) ) plt.figure()
+top_mem.plot(kind=‘bar’) plt.xlabel(‘Process Name’) plt.ylabel(‘Avg.
+Memory (KB)’) plt.title(‘Top Process by Memory Usage’)
+plt.xticks(rotation=45) plt.tight_layout() plt.show()
+
+Histogram – memory distribution
+
+plt.figure() df[‘Mem Usage’].plot(kind=‘hist’, bins=50)
+plt.xlabel(‘Memory Usage (KB)’) plt.title(‘Memory Usage Distribution’)
+plt.show()
+
+NOTE: The batch file writes tasks.csv. Use the same filename in the
+Python read_csv statement.
+
+============================================================ EXPERIMENT
+3 – PCA (Iris dataset)
+============================================================
+
+import pandas as pd import matplotlib.pyplot as plt import seaborn as
+sns from sklearn.datasets import load_iris
+
+iris = load_iris() df = pd.DataFrame(data=iris.data,
+columns=iris.feature_names) df[‘target’] = iris.target df[‘species’] =
+iris.target_names[iris.target] df.head()
+
+Separate features and target
+
+X = df.drop(columns=[‘target’, ‘species’]) y = df[‘species’]
+
+Standardization
+
+from sklearn.preprocessing import StandardScaler scaler =
+StandardScaler() X_scaled = scaler.fit_transform(X)
+
+Pairplot of original features
+
+sns.pairplot(df.drop(columns=‘target’), hue=‘species’)
+plt.suptitle(‘Pairplot of Original Iris Features’, y=1.02) plt.show()
+
+PCA: 4 features to 3 components
+
+from sklearn.decomposition import PCA pca_3 = PCA(n_components=3)
+X_pca_3 = pca_3.fit_transform(X_scaled) df_pca_3 = pd.DataFrame(X_pca_3,
+columns=[‘PC1’, ‘PC2’, ‘PC3’]) df_pca_3[‘species’] = y
+sns.pairplot(df_pca_3, hue=‘species’) plt.show()
+
+PCA: 4 features to 2 components
+
+pca_2 = PCA(n_components=2) X_pca_2 = pca_2.fit_transform(X_scaled)
+df_pca_2 = pd.DataFrame(X_pca_2, columns=[‘PC1’, ‘PC2’])
+df_pca_2[‘species’] = y sns.pairplot(df_pca_2, hue=‘species’) plt.show()
+
+============================================================ EXPERIMENT
+4 – FOUR VISUAL VARIABLES (Titanic)
+============================================================
+
+import seaborn as sns import matplotlib.pyplot as plt
+
+titanic = sns.load_dataset(“titanic”) titanic[‘sex_alive’] =
+titanic[‘sex’] + ’_’ + titanic[‘alive’]
+
+plt.figure(figsize=(14, 8)) sns.scatterplot( x=‘age’, y=‘fare’,
+hue=‘sex_alive’, style=‘embark_town’, size=‘sibsp’, data=titanic,
+sizes=(20, 400), alpha=0.7 ) plt.xlabel(‘Age’) plt.ylabel(‘Fare’)
+plt.title(‘Age vs Fare with Sex, Alive Status, Embark Town, and Siblings
+Aboard’) plt.legend(bbox_to_anchor=(1.05, 1), loc=‘upper left’)
+plt.tight_layout() plt.show()
+
+============================================================ EXPERIMENT
+5 – BRIGHTNESS, ORIENTATION, TEXTURE, MOTION
+============================================================
+
+import pandas as pd import numpy as np import matplotlib.pyplot as plt
+import seaborn as sns from matplotlib.animation import FuncAnimation
+from IPython.display import HTML from matplotlib.patches import
+Rectangle, Patch
+
+df = pd.read_csv(“sales.csv”, parse_dates=[“date”]) df[“date”] =
+pd.to_datetime(df[“date”]) df[“month”] = df[“date”].dt.month
+df[“month_name”] = df[“date”].dt.strftime(“%b”)
+
+Brightness – regional sales bar plot
+
+region_sales = ( df.groupby(“Region”)[“Total Amount”] .sum()
+.sort_values() ) sns.barplot( x=region_sales.index,
+y=region_sales.values, hue=region_sales.index, palette=“Greys”,
+legend=False ) plt.title(“Brightness: Sales by Region”)
+plt.xlabel(“Region”) plt.ylabel(“Total Sales”)
+plt.ticklabel_format(style=“plain”, axis=“y”) plt.tight_layout()
+plt.show()
+
+Motion – animated monthly sales line
+
+monthly_sales = ( df.groupby(df[“date”].dt.to_period(“M”))[“Total
+Amount”] .sum() .reset_index() ) monthly_sales[“date”] =
+monthly_sales[“date”].dt.to_timestamp()
+
+fig, ax = plt.subplots(figsize=(12, 6)) ax.set_title(“Motion: Animated
+Sales over Time”) ax.set_xlabel(“Date”) ax.set_ylabel(“Total Sales”)
+ax.set_xlim(monthly_sales[“date”].min(), monthly_sales[“date”].max())
+ax.set_ylim(0, monthly_sales[“Total Amount”].max() * 1.2) line, =
+ax.plot([], [], color=“blue”, linewidth=3, marker=“o”)
+
+def animate(i): x = monthly_sales[“date”].iloc[:i+1] y =
+monthly_sales[“Total Amount”].iloc[:i+1] line.set_data(x, y) return
+line,
+
+animation = FuncAnimation( fig, animate, frames=len(monthly_sales),
+interval=500, repeat=True ) plt.close() HTML(animation.to_jshtml())
+
+Orientation – profit and discount pivot tables
+
+profit = df.pivot_table( index=“Product”, columns=“Region”,
+values=“Profit”, aggfunc=“sum” ) disc = df.pivot_table( index=“Product”,
+columns=“Region”, values=“DiscountRate”, aggfunc=“mean” ) disc =
+disc.reindex(index=profit.index, columns=profit.columns)
+
+fig, ax = plt.subplots(figsize=(8, 6)) im = ax.imshow(profit.values,
+cmap=“Greys”, aspect=“auto”) plt.colorbar(im, label=“Total Profit”)
+plt.title(“Profit Matrix”) plt.xlabel(“Region”) plt.ylabel(“Product”)
+plt.show()
+
+Texture – hatch patterns (requires categories, data, regions, products)
+
+patterns = [“///”, “…”, “xxx”, “\\”, “OOO”, “++”] texture = { category:
+patterns[i % len(patterns)] for i, category in enumerate(categories) }
+fig, ax = plt.subplots(figsize=(12, 7)) for _, row in data.iterrows(): x
+= regions.index(row[“Region”]) y = products.index(row[“Products”])
+square = Rectangle( (x, y), 0.9, 0.9, facecolor=“white”,
+edgecolor=“black”, hatch=texture[row[“category”]] ) ax.add_patch(square)
+
+ax.set_xlim(0, len(regions)) ax.set_ylim(0, len(products))
+ax.set_xticks([i + 0.45 for i in range(len(regions))])
+ax.set_xticklabels(regions) ax.set_yticks([i + 0.45 for i in
+range(len(products))]) ax.set_yticklabels(products) legend = [
+Patch(facecolor=“white”, edgecolor=“black”, hatch=texture[c], label=c)
+for c in categories] ax.legend(handles=legend, title=“Category”)
+plt.tight_layout() plt.show()
+
+NOTE: The original lab uses both date and Date in places; column names
+are case-sensitive. Its orientation section also includes angled-line
+drawing operations not fully shown in the available code. Define the
+texture section’s input variables before running.
+
+============================================================ EXPERIMENT
+6 – MULTIVARIATE VISUALIZATION (Olympics)
+============================================================
+
+Simplified Parallel Coordinates
+
+import pandas as pd import matplotlib.pyplot as plt from pandas.plotting
+import parallel_coordinates
+
+df = pd.read_csv(“Olympics.csv”) data = df.groupby([“Sport”,
+“Sex”]).agg( Age=(“Age”, “mean”), Height=(“Height”, “mean”),
+Weight=(“Weight”, “mean”) ).reset_index()
+
+plt.figure(figsize=(10, 6)) parallel_coordinates( data,
+class_column=“Sex”, cols=[“Age”, “Height”, “Weight”], color=[“blue”,
+“red”] ) plt.title(“Parallel Coordinates Plot”) plt.show()
+
+Simplified Radar Chart
+
+import numpy as np import matplotlib.pyplot as plt
+
+data = df.groupby(“Sport”).agg( Age=(“Age”, “mean”), Height=(“Height”,
+“mean”), Weight=(“Weight”, “mean”) ) data = data.loc[data.index[:5]]
+data = (data - data.min()) / (data.max() - data.min())
+
+categories = data.columns.tolist() angles = np.linspace( 0, 2 * np.pi,
+len(categories), endpoint=False ).tolist() angles += angles[:1]
+
+plt.figure(figsize=(7, 7)) ax = plt.subplot(polar=True) for sport in
+data.index: values = data.loc[sport].tolist() values += values[:1]
+ax.plot(angles, values, label=sport) ax.fill(angles, values, alpha=0.1)
+
+ax.set_xticks(angles[:-1], categories) ax.legend() plt.title(“Radar
+Chart of Sports”) plt.show()
+
+Simplified Glyph Grid alternative: bubble scatterplot
+
+import seaborn as sns import matplotlib.pyplot as plt
+
+df[“BMI”] = df[“Weight”] / (df[“Height”] / 100) ** 2 df[“Decade”] =
+(df[“Year”] // 10) * 10 data = df.groupby([“Sport”, “Decade”]).agg(
+Athletes=(“ID”, “nunique”), Age=(“Age”, “mean”), BMI=(“BMI”, “mean”)
+).reset_index()
+
+plt.figure(figsize=(12, 7)) sns.scatterplot( data=data, x=“Decade”,
+y=“Sport”, size=“Athletes”, hue=“Age”, sizes=(30, 500),
+palette=“viridis” ) plt.title(“Multivariate Glyph Visualization”)
+plt.show()
+
+NOTE: These are simplified alternatives discussed for Experiment 6, not
+exact reproductions of every original lab-file implementation. The
+bubble plot is an alternative to the original glyph grid. Verify whether
+the source file uses Sport or Sports and check all column names.
+
+============================================================ EXPERIMENT
+7 – INDIAN AIRPORT MAPS
+============================================================
+
+import pandas as pd import folium from folium.plugins import
+MarkerCluster, HeatMap
+
+df = pd.read_csv(“airports_india.csv”)
+
+Point Map
+
+m = make_map() for r in df.itertuples(): folium.CircleMarker(
+[r.latitude, r.longitude], radius=3, color=“blue”, fill=True,
+fill_opacity=0.8, tooltip=r.name ).add_to(m) add_outline(m) save_map(m,
+“exp7_point-map”)
+
+Cluster Map
+
+cluster_map = make_map() cluster = MarkerCluster() for _, r in
+df.iterrows(): folium.Marker( location=[r[“latitude”], r[“longitude”]],
+tooltip=r[“name”] ).add_to(cluster) cluster.add_to(cluster_map)
+add_india_outline(cluster_map) cluster_map.save(“exp7-cluster-map.html”)
+
+Heat Map
+
+heatmap = make_map() HeatMap( df[[“latitude”,
+“longitude”]].values.tolist(), radius=15, blur=10, min_opacity=0.4
+).add_to(heatmap) add_india_outline(heatmap)
+heatmap.save(“exp7-heatmap.html”)
+
+Choropleth Map
+
+states must be loaded from GeoJSON; shade must be defined.
+
+m = make_map() folium.GeoJson( states, style_function=shade,
+tooltip=folium.GeoJsonTooltip( fields=[“NAME”, “count”],
+aliases=[“State”, “Airports”] ) ).add_to(m) save_map(m,
+“exp7-choropleth_map”)
+
+Flow Map
+
+links contains source, destination, color, label.
+
+m = make_map() for source, destination, color, label in links:
+folium.PolyLine( [source, destination], color=color, weight=2,
+opacity=0.8, tooltip=label ).add_to(m) folium.CircleMarker( destination,
+radius=4, color=“black”, fill=True ).add_to(m) add_outline(m)
+save_map(m, “exp7_flow-map”)
+
+NOTE: make_map(), add_outline(), add_india_outline(), save_map(), shade,
+states and links are helper functions/data that must be defined or
+loaded. They are not built-in Folium functions. The example flow links
+are illustrative, not verified flight routes.
+
+============================================================ EXPERIMENT
+8 – TEXT VISUALIZATION (Constitution PDF)
+============================================================
+
+import re import random import matplotlib.pyplot as plt from wordcloud
+import WordCloud from collections import Counter
+
+raw must contain text extracted from the PDF.
+
+words = re.findall(r”[A-Za-z]+“, raw.lower()) freq = Counter(words)
+
+Tag Cloud – create HTML tag strings
+
+top = dict(freq.most_common(100)) lo, hi = min(top.values()),
+max(top.values()) tags = []
+
+for w in sorted(top): size = 14 + (top[w] - lo) / max(hi - lo, 1) * 56
+color = f”hsl({random.randint(0, 360)},65%,40%)” tags.append( f’{w}’ )
+
+Word Cloud
+
+wc = WordCloud( width=1600, height=800, background_color=“white”,
+max_words=200, colormap=“viridis”, random_state=7 )
+wc.generate_from_frequencies(freq) plt.figure(figsize=(12, 6))
+plt.imshow(wc) plt.axis(“off”) plt.show()
+
+Text Scatter Plot – top 30 words
+
+top = freq.most_common(30) plt.figure(figsize=(12, 6)) plt.scatter(
+range(len(top)), [n for w, n in top] ) plt.xlabel(“Words”)
+plt.ylabel(“Frequency”) plt.title(“Text Scatter Plot - Constitution of
+India”) plt.tight_layout() plt.show()
+
+Word Tree – filter sentences containing root word
+
+ROOT = “state” flat = re.sub(r”+“,” “, raw) sents = [ s.strip() for s in
+re.split(r”(?<=[.;])“, flat)] sents = [ re.sub(r”[^A-Za-z0-9,-]“,” “,
+s).lower() for s in sents if ROOT in s.lower() and len(s.split()) < 30]
+rows = [[“Phrases”]] + [[s] for s in sents[:400]]
+
+NOTE: The original Word Tree HTML/Google Charts rendering section is
+incomplete in the lab material. The Tag Cloud snippet builds HTML
+strings but needs additional HTML-writing code to create a complete
+page. PDF text extraction is also a prerequisite.
+
+============================================================ QUICK
+REFERENCE – COMMON CODE PATTERNS
+============================================================
+
+Read CSV
+
+df = pd.read_csv(“file.csv”)
+
+Inspect data
+
+df.head() df.shape df.columns df.info() df.describe()
+
+Remove missing values
+
+df = df.dropna()
+
+Count category frequency
+
+df[“Category”].value_counts()
+
+Group and aggregate
+
+result = df.groupby(“Category”)[“Value”].mean()
+
+Sort
+
+result.sort_values(ascending=False)
+
+Bar chart
+
+df[“Category”].value_counts().head(10).plot(kind=“bar”) plt.show()
+
+Pie chart
+
+df[“Category”].value_counts().head(5).plot( kind=“pie”,
+autopct=“%1.1f%%” ) plt.show()
+
+Histogram
+
+df[“Value”].plot(kind=“hist”, bins=20) plt.show()
+
+Scatter plot
+
+plt.scatter(df[“X”], df[“Y”]) plt.xlabel(“X”) plt.ylabel(“Y”) plt.show()
+
+Seaborn scatter plot
+
+sns.scatterplot(data=df, x=“X”, y=“Y”, hue=“Category”) plt.show()
+
+Pairplot
+
+sns.pairplot(df, hue=“Category”) plt.show()
+
+Standardization and PCA
+
+X_scaled = StandardScaler().fit_transform(X) X_pca =
+PCA(n_components=2).fit_transform(X_scaled)
+
+Formatting
+
+plt.title(“Plot Title”) plt.xlabel(“X-axis”) plt.ylabel(“Y-axis”)
+plt.legend() plt.tight_layout() plt.show()
+
+END OF COMPILATION
