@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.pyo
+tasks.csv
+sales.csv
+Olympics.csv
+BostonHousing.csv
+airports_india.csv
+*.html
